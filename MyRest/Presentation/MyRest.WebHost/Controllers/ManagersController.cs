@@ -19,9 +19,7 @@ public class ManagersController(IPeopleService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create(CreateManagerRequest request, CancellationToken ct)
     {
-        var result = await service.CreateManagerAsync(
-            request.FirstName, request.LastName, request.Phone, ct);
-
+        var result = await service.CreateManagerAsync(request.ToModel(), ct);
         return result.ToActionResult(value => StatusCode(StatusCodes.Status201Created, value.ToResponse()));
     }
 
@@ -33,9 +31,7 @@ public class ManagersController(IPeopleService service) : ControllerBase
     public async Task<IActionResult> HireEmployee(
         Guid managerId, HireEmployeeRequest request, CancellationToken ct)
     {
-        var result = await service.HireAsync(
-            managerId, request.FirstName, request.LastName, request.Phone, ct);
-
+        var result = await service.HireAsync(managerId, request.ToModel(), ct);
         return result.ToActionResult(value => StatusCode(StatusCodes.Status201Created, value.ToResponse()));
     }
 

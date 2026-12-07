@@ -20,7 +20,7 @@ public class ShiftsController(IShiftsService service) : ControllerBase
     public async Task<IActionResult> Create(
         Guid managerId, CreateShiftRequest request, CancellationToken ct)
     {
-        var result = await service.CreateAsync(managerId, request.ShiftDate, request.DurationHours, ct);
+        var result = await service.CreateAsync(managerId, request.ToModel(), ct);
         return result.ToActionResult(value =>
             CreatedAtAction(nameof(GetById), new { managerId, shiftId = value.Id }, value.ToResponse()));
     }

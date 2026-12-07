@@ -6,11 +6,11 @@ namespace MyRest.Application.Services.Abstractions;
 public interface IEmployeeVacationsService
 {
     Task<OperationResult<CreatedVacationResponse>> RequestAsync(
-        Guid employeeId, DateOnly startDate, DateOnly endDate, CancellationToken ct);
+        Guid employeeId, CreateVacationModel model, CancellationToken ct);
 
     Task<OperationResult<VacationDecisionResponse>> ApproveAsync(
-        Guid employeeId, Guid vacationId, Guid managerId, CancellationToken ct);
+        Guid employeeId, Guid vacationId, VacationDecisionModel model, CancellationToken ct);
 
     Task<OperationResult<VacationDecisionResponse>> RejectAsync(
-        Guid employeeId, Guid vacationId, Guid managerId, CancellationToken ct);
+        Guid employeeId, Guid vacationId, VacationDecisionModel model, CancellationToken ct);
 }

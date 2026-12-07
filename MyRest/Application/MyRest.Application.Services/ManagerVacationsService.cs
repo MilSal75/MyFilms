@@ -1,5 +1,6 @@
 ﻿using MyRest.Application.Models.Vacations;
 using MyRest.Application.Services.Abstractions;
+using MyRest.Application.Services.Mapping;
 using MyRest.Domain.Repositories.Abstractions;
 
 namespace MyRest.Application.Services;
@@ -16,14 +17,6 @@ public class ManagerVacationsService(
             return null;
 
         var items = await vacations.GetByManagerIdAsync(managerId, cancellationToken);
-
-        return items.Select(vacation => new ManagerVacationItem(
-            vacation.Id,
-            vacation.Employee.Id,
-            vacation.Employee.FirstName.Value,
-            vacation.Employee.LastName.Value,
-            vacation.StartDate,
-            vacation.EndDate,
-            vacation.Status.ToString())).ToArray();
+        return items.Select(vacation => vacation.ToManagerVacationItem()).ToArray();
     }
 }

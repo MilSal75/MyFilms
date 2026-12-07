@@ -20,7 +20,7 @@ public class EmployeeVacationsController(IEmployeeVacationsService service) : Co
     public async Task<IActionResult> RequestVacation(
         Guid employeeId, CreateVacationRequest request, CancellationToken ct)
     {
-        var result = await service.RequestAsync(employeeId, request.StartDate, request.EndDate, ct);
+        var result = await service.RequestAsync(employeeId, request.ToModel(), ct);
         return result.ToActionResult(value => StatusCode(StatusCodes.Status201Created, value.ToResponse()));
     }
 
@@ -34,7 +34,7 @@ public class EmployeeVacationsController(IEmployeeVacationsService service) : Co
     public async Task<IActionResult> ApproveVacation(
         Guid employeeId, Guid vacationId, VacationDecisionRequest request, CancellationToken ct)
     {
-        var result = await service.ApproveAsync(employeeId, vacationId, request.ManagerId, ct);
+        var result = await service.ApproveAsync(employeeId, vacationId, request.ToModel(), ct);
         return result.ToActionResult(value => Ok(value.ToResponse()));
     }
 
@@ -48,7 +48,7 @@ public class EmployeeVacationsController(IEmployeeVacationsService service) : Co
     public async Task<IActionResult> RejectVacation(
         Guid employeeId, Guid vacationId, VacationDecisionRequest request, CancellationToken ct)
     {
-        var result = await service.RejectAsync(employeeId, vacationId, request.ManagerId, ct);
+        var result = await service.RejectAsync(employeeId, vacationId, request.ToModel(), ct);
         return result.ToActionResult(value => Ok(value.ToResponse()));
     }
 }

@@ -1,10 +1,10 @@
-﻿using MyRest.Application.Models.Shifts;
-using MyRest.Application.Models.Results;
+﻿using MyRest.Application.Models.Results;
+using MyRest.Application.Models.Shifts;
 using MyRest.Application.Services.Abstractions;
+using MyRest.Application.Services.Mapping;
 using MyRest.Domain.Entities;
 using MyRest.Domain.Enums;
 using MyRest.Domain.Repositories.Abstractions;
-using MyRest.Domain.ValueObjects;
 using static MyRest.Application.Models.Results.OperationError;
 
 namespace MyRest.Application.Services;
@@ -15,7 +15,7 @@ public class ShiftsService(
     private const string ShiftNotFound = "Смена этого менеджера не найдена.";
 
     public Task<OperationResult<ShiftResponse>> CreateAsync(
-        Guid managerId, DateTimeOffset date, double hours, CancellationToken ct)
+        Guid managerId, CreateShiftModel model, CancellationToken ct)
     {
         return store.WriteAsync(async () =>
         {
@@ -23,12 +23,12 @@ public class ShiftsService(
             if (manager is null)
                 return OperationResult<ShiftResponse>.Failure(NotFound, "Менеджер не найден.");
 
-            if (!double.IsFinite(hours) || hours < 1 || hours > 12)
+            if (!double.IsFinite(model.DurationHours) || model.DurationHours < 1 || model.DurationHours > 12)
                 return OperationResult<ShiftResponse>.Failure(BadRequest, "Смена должна быть от 1 до 12 часов.");
 
-            var shift = new Shift(manager, date.UtcDateTime, new ShiftDuration(hours));
+            var shift = model.ToDomainShift(manager);
             store.AddShift(shift);
-            return OperationResult<ShiftResponse>.Success(ToResponse(shift, managerId));
+            return OperationResult<ShiftResponse>.Success(shift.ToShiftResponse(managerId));
         }, ct);
     }
 
@@ -39,7 +39,7 @@ public class ShiftsService(
 
         var shifts = await store.ListShiftsAsync(managerId, ct);
         return OperationResult<ShiftResponse[]>.Success(
-            shifts.Select(shift => ToResponse(shift, managerId)).ToArray());
+            shifts.Select(shift => shift.ToShiftResponse(managerId)).ToArray());
     }
 
     public async Task<OperationResult<ShiftResponse>> GetByIdAsync(Guid managerId, Guid shiftId, CancellationToken ct)
@@ -48,7 +48,7 @@ public class ShiftsService(
         if (shift is null)
             return OperationResult<ShiftResponse>.Failure(NotFound, ShiftNotFound);
 
-        return OperationResult<ShiftResponse>.Success(ToResponse(shift, managerId));
+        return OperationResult<ShiftResponse>.Success(shift.ToShiftResponse(managerId));
     }
 
     public async Task<OperationResult<bool>> DeleteAsync(Guid managerId, Guid shiftId, CancellationToken ct)
@@ -85,7 +85,7 @@ public class ShiftsService(
 
             var assignment = new ShiftAssignment(employee, shift);
             store.AddAssignment(assignment);
-            return OperationResult<AssignmentResponse>.Success(ToResponse(assignment, shiftId, employeeId));
+            return OperationResult<AssignmentResponse>.Success(assignment.ToAssignmentResponse(shiftId, employeeId));
         }, ct);
     }
 
@@ -96,9 +96,7 @@ public class ShiftsService(
             return OperationResult<EmployeeShiftResponse[]>.Failure(NotFound, "Сотрудник не найден.");
 
         var assignments = await store.ListEmployeeAssignmentsAsync(employeeId, ct);
-        var response = assignments.Select(assignment => new EmployeeShiftResponse(
-            assignment.Id, assignment.Shift.Id, assignment.Shift.ShiftDate,
-            assignment.Shift.Duration.Value, assignment.Status.ToString())).ToArray();
+        var response = assignments.Select(assignment => assignment.ToEmployeeShiftResponse()).ToArray();
 
         return OperationResult<EmployeeShiftResponse[]>.Success(response);
     }
@@ -114,8 +112,7 @@ public class ShiftsService(
         var response = participants.Select(item => item.Employee)
             .Where(employee => employee.Id != employeeId)
             .DistinctBy(employee => employee.Id)
-            .Select(employee => new ShiftColleagueResponse(
-                employee.Id, employee.FirstName.Value, employee.LastName.Value))
+            .Select(employee => employee.ToShiftColleagueResponse())
             .ToArray();
 
         return OperationResult<ShiftColleagueResponse[]>.Success(response);
@@ -135,13 +132,7 @@ public class ShiftsService(
                 return OperationResult<AssignmentResponse>.Failure(Conflict,
                     "Присутствие может отметить активный сотрудник по запланированному назначению.");
 
-            return OperationResult<AssignmentResponse>.Success(ToResponse(assignment, shiftId, employeeId));
+            return OperationResult<AssignmentResponse>.Success(assignment.ToAssignmentResponse(shiftId, employeeId));
         }, ct);
     }
-
-    private static ShiftResponse ToResponse(Shift shift, Guid managerId) =>
-        new(shift.Id, managerId, shift.ShiftDate, shift.Duration.Value);
-
-    private static AssignmentResponse ToResponse(ShiftAssignment assignment, Guid shiftId, Guid employeeId) =>
-        new(assignment.Id, shiftId, employeeId, assignment.Status.ToString());
 }
